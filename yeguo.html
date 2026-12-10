@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>野果便利店 · 小程序雏形</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --green:#0d6b4f; --green-dark:#084c38; --green-soft:#e7f3ec;
+    --yellow:#f6c343; --yellow-soft:#fdf3d7; --red:#d94f3d;
+    --ink:#1d2a24; --muted:#6b7a72; --line:#e3eae5; --bg:#edf2ee; --card:#fff;
+    --radius:14px;
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    padding-bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:880px;margin:0 auto;background:var(--card);min-height:100vh;
+    box-shadow:0 0 32px rgba(8,76,56,.10)}
+
+  /* 顶部模式切换 */
+  .modebar{position:sticky;top:0;z-index:30;background:var(--green-dark);
+    display:flex;gap:6px;padding:10px 12px}
+  .modebar button{flex:1;min-height:42px;border:0;border-radius:10px;background:transparent;
+    color:#cfe6da;font-size:15px;font-weight:600}
+  .modebar button.on{background:#fff;color:var(--green-dark)}
+  .modebar .dot{display:inline-block;min-width:20px;padding:0 5px;margin-left:5px;border-radius:10px;
+    background:var(--red);color:#fff;font-size:12px;line-height:20px;vertical-align:2px}
+
+  /* 店头 */
+  .storehead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 16px 10px}
+  .storehead h1{margin:0;font-size:24px;letter-spacing:.5px}
+  .storehead p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+  .seg{display:flex;background:#eef1ee;border-radius:999px;padding:3px;flex:none}
+  .seg button{border:0;background:transparent;min-height:38px;padding:0 14px;border-radius:999px;
+    font-size:14px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:var(--yellow);color:#4a3800}
+  .banner{margin:2px 16px 0;border-radius:var(--radius);overflow:hidden}
+  .banner img{display:block;width:100%;height:auto;aspect-ratio:21/10;object-fit:cover}
+  .notice{display:flex;gap:8px;align-items:flex-start;margin:12px 16px 0;padding:10px 12px;
+    background:var(--yellow-soft);border-radius:10px;font-size:13px;line-height:1.55;color:#6b5510}
+  .notice svg{flex:none;margin-top:1px}
+  .search{margin:12px 16px 0;position:relative}
+  .search input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:999px;
+    padding:0 16px 0 42px;background:#f7f9f7;font-size:15px;outline:none}
+  .search input:focus{border-color:var(--green);background:#fff}
+  .search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%)}
+
+  /* 点单区：左分类右商品 */
+  .shop{display:flex;align-items:flex-start;margin-top:14px;border-top:1px solid var(--line)}
+  .rail{flex:0 0 92px;position:sticky;top:62px;background:#f6f8f6;min-height:60vh}
+  .rail button{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;
+    min-height:76px;padding:12px 4px 10px;border:0;background:transparent;font-size:13px;color:var(--muted);
+    border-left:3px solid transparent}
+  .rail button.on{background:#fff;color:var(--green-dark);font-weight:700;border-left-color:var(--green)}
+  .rail .cnt{font-size:11px;color:#9db3a8;font-weight:400}
+  .goods{flex:1;min-width:0;padding:6px 14px 24px}
+  .goods h2{font-size:16px;margin:14px 2px 4px}
+  .goods .sub{color:var(--muted);font-size:12px;margin:0 2px 8px}
+  .item{display:flex;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}
+  .thumb{flex:0 0 84px;width:84px;height:84px;border-radius:12px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .item-main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .item-name{font-size:16px;font-weight:700;line-height:1.35}
+  .tag{display:inline-block;vertical-align:2px;margin-left:6px;padding:1px 7px;border-radius:5px;
+    background:#fdeceb;color:var(--red);font-size:11px;font-weight:700}
+  .tag.green{background:var(--green-soft);color:var(--green-dark)}
+  .item-desc{color:var(--muted);font-size:13px;line-height:1.5;margin-top:3px}
+  .stock-hint{font-size:12px;margin-top:3px;color:#b07d10;font-weight:600}
+  .stock-hint.out{color:var(--red)}
+  .item-foot{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .price{font-size:19px;font-weight:800;color:var(--ink)}
+  .price small{font-size:13px;font-weight:700}
+  .stepper{display:flex;align-items:center;gap:2px}
+  .stepper button{width:38px;height:38px;border-radius:50%;border:0;font-size:20px;line-height:1;
+    display:flex;align-items:center;justify-content:center}
+  .stepper .plus{background:var(--yellow);color:#4a3800;font-weight:800}
+  .stepper .minus{background:#fff;border:1.5px solid #cfd8d1;color:var(--green-dark)}
+  .stepper button:disabled{opacity:.35;cursor:not-allowed}
+  .stepper .num{min-width:30px;text-align:center;font-weight:700;font-size:16px}
+  .soldout{font-size:13px;color:var(--muted);background:#f0f2f0;padding:8px 12px;border-radius:999px}
+  .empty{padding:44px 10px;text-align:center;color:var(--muted);font-size:14px;line-height:1.7}
+
+  /* 底部购物车条 */
+  .cartbar{position:fixed;left:50%;transform:translateX(-50%);width:min(880px,100%);z-index:40;
+    bottom:0;padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(255,255,255,.96);border-top:1px solid var(--line);
+    display:flex;align-items:center;gap:12px}
+  .cart-info{flex:1;min-width:0}
+  .cart-info .total{font-size:20px;font-weight:800}
+  .cart-info .meta{font-size:12px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cartbar .go{min-height:48px;padding:0 24px;border:0;border-radius:999px;background:var(--green);
+    color:#fff;font-size:16px;font-weight:700}
+  .cartbar .go:disabled{background:#c4d2c9;cursor:not-allowed}
+
+  /* 预约单抽屉 */
+  .overlay{position:fixed;inset:0;background:rgba(16,32,25,.5);z-index:50;display:none}
+  .overlay.open{display:block}
+  .sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(880px,100%);
+    max-height:92vh;overflow:auto;background:#fff;border-radius:18px 18px 0 0;
+    padding:18px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet h2{margin:0 0 4px;font-size:19px}
+  .sheet .hint{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 12px}
+  .sheet .close{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;
+    background:#f0f2f0;font-size:18px}
+  .cartline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+  .cartline .r{color:var(--muted);flex:none}
+  .field{margin-top:16px}
+  .field label{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{min-height:42px;padding:0 16px;border-radius:999px;border:1.5px solid #cfd8d1;
+    background:#fff;font-size:14px;font-weight:600}
+  .chips button.on{background:var(--green);border-color:var(--green);color:#fff}
+  .field input,.field textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:15px;outline:none;background:#fbfcfb}
+  .field input:focus,.field textarea:focus{border-color:var(--green);background:#fff}
+  .field textarea{min-height:64px;resize:vertical}
+  .primary{width:100%;min-height:52px;margin-top:20px;border:0;border-radius:999px;background:var(--green);
+    color:#fff;font-size:16px;font-weight:700}
+  .order-out{display:none;margin-top:18px;background:var(--green-soft);border-radius:12px;padding:14px}
+  .order-out.show{display:block}
+  .order-out h3{margin:0 0 8px;font-size:15px;color:var(--green-dark)}
+  .order-out pre{margin:0;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.7}
+  .order-out .copy{width:100%;min-height:48px;margin-top:12px;border:0;border-radius:999px;
+    background:var(--yellow);color:#4a3800;font-size:15px;font-weight:800}
+  .order-out .note{font-size:12px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+
+  /* 通用版块 */
+  .panel{padding:18px 16px 28px}
+  .panel h2{font-size:19px;margin:4px 0 6px}
+  .panel .lead{color:var(--muted);font-size:14px;line-height:1.7;margin:0 0 16px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  .stat{background:#f6f8f6;border-radius:12px;padding:12px 8px;text-align:center}
+  .stat b{display:block;font-size:22px}
+  .stat span{font-size:12px;color:var(--muted)}
+  .stat.warn b{color:#b07d10}.stat.bad b{color:var(--red)}
+  .card{border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+  .card h3{margin:0 0 12px;font-size:16px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .form-grid .full{grid-column:1/-1}
+  .form-grid label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+  .form-grid input,.form-grid select{width:100%;min-height:46px;border:1px solid var(--line);
+    border-radius:10px;padding:8px 12px;font-size:15px;background:#fbfcfb;outline:none}
+  .form-grid input:focus,.form-grid select:focus{border-color:var(--green);background:#fff}
+  .upload-row{display:flex;align-items:center;gap:12px}
+  .upload-prev{width:64px;height:64px;border-radius:10px;background:#f0f2f0;overflow:hidden;flex:none;
+    display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center}
+  .upload-prev img{width:100%;height:100%;object-fit:cover}
+  .btn{min-height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--green);color:#fff;
+    font-size:15px;font-weight:700}
+  .btn.ghost{background:#fff;border:1.5px solid #cfd8d1;color:var(--green-dark)}
+  .btn.yellow{background:var(--yellow);color:#4a3800}
+  .row-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+  .inv-row{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+  .inv-row:last-child{border-bottom:0}
+  .inv-thumb{flex:0 0 56px;width:56px;height:56px;border-radius:10px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
+  .inv-thumb img{width:100%;height:100%;object-fit:cover}
+  .inv-main{flex:1;min-width:0}
+  .inv-line{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .inv-line input[type=text]{flex:1 1 140px;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:9px;
+    padding:6px 10px;font-size:15px;font-weight:600}
+  .inv-line select{min-width:0;min-height:42px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fff}
+  .inv-nums{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+  .inv-nums .grp{display:flex;align-items:center;gap:6px}
+  .inv-nums input{width:72px;min-height:42px;border:1px solid var(--line);border-radius:9px;
+    padding:6px 8px;font-size:15px;text-align:center}
+  .mini-step{display:flex;gap:4px}
+  .mini-step button{width:38px;height:42px;border-radius:9px;border:1.5px solid #cfd8d1;background:#fff;font-size:17px}
+  .low{color:#b07d10;font-weight:700}.zero{color:var(--red);font-weight:700}
+  .toggle{min-height:42px;padding:0 14px;border-radius:999px;border:0;font-size:13px;font-weight:700;
+    background:var(--green-soft);color:var(--green-dark)}
+  .toggle.off{background:#f0f2f0;color:var(--muted)}
+  .del{min-height:42px;padding:0 12px;border:0;background:transparent;color:var(--red);font-size:13px;font-weight:600}
+
+  .order-card{border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px}
+  .order-card pre{margin:0;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.65}
+  .order-card .st{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:999px;
+    background:var(--yellow-soft);color:#6b5510;font-size:12px;font-weight:700}
+  .order-card .st.done{background:var(--green-soft);color:var(--green-dark)}
+  .order-card .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .order-card .acts button{min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #cfd8d1;
+    background:#fff;font-size:14px;font-weight:600}
+
+  .verdict{background:var(--green-dark);color:#eaf5ef;border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .verdict h3{margin:0 0 8px;font-size:18px;color:#fff}
+  .verdict p{margin:0;font-size:14px;line-height:1.75}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .two .col{border:1px solid var(--line);border-radius:var(--radius);padding:15px}
+  .two h3{margin:0 0 10px;font-size:15px}
+  .two ul,.steps{margin:0;padding-left:19px;font-size:14px;line-height:1.85}
+  .steps li{margin-bottom:6px}
+  .fineprint{color:var(--muted);font-size:13px;line-height:1.75}
+  .toast{position:fixed;left:50%;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%) translateY(16px);background:#17352a;color:#fff;padding:11px 18px;border-radius:999px;
+    font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  [hidden]{display:none!important}
+
+  @media (max-width:560px){
+    .storehead{flex-direction:column}
+    .seg{align-self:flex-start}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .two{grid-template-columns:1fr}
+    .form-grid{grid-template-columns:1fr 1fr}
+    .rail{flex-basis:80px}
+    .thumb{flex-basis:76px;width:76px;height:76px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="modebar" aria-label="视角切换">
+    <button type="button" id="tab-shop" class="on">顾客点单</button>
+    <button type="button" id="tab-admin">店主后台<span class="dot" id="order-dot" hidden>0</span></button>
+    <button type="button" id="tab-advice">要不要做</button>
+  </nav>
+
+  <!-- ============ 顾客点单 ============ -->
+  <section id="view-shop">
+    <div class="storehead">
+      <div>
+        <h1>野果便利店</h1>
+        <p>沈阳 · 日式零食饮料 · 早餐预约自提</p>
+      </div>
+      <div class="seg" role="group" aria-label="取货方式">
+        <button type="button" id="seg-now" class="on">现在自提</button>
+        <button type="button" id="seg-tomorrow">明早预约</button>
+      </div>
+    </div>
+
+    <div class="banner">
+      <svg viewBox="0 0 800 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="野果便利店横幅" style="display:block;width:100%;height:auto;border-radius:16px">
+<defs><linearGradient id="bgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF3D6"/><stop offset="1" stop-color="#FFD98E"/></linearGradient></defs>
+<rect width="800" height="260" fill="url(#bgg)"/>
+<circle cx="690" cy="52" r="34" fill="#FFC93C"/>
+<circle cx="690" cy="52" r="46" fill="#FFC93C" opacity="0.25"/>
+<ellipse cx="180" cy="150" rx="86" ry="58" fill="#FFF7E6" stroke="#E8A94F" stroke-width="4"/>
+<path d="M118 138 Q150 112 180 138 Q210 112 242 138" fill="none" stroke="#E8A94F" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="330" cy="168" rx="52" ry="44" fill="#FFFFFF" stroke="#E8A94F" stroke-width="4"/>
+<rect x="306" y="112" width="48" height="14" rx="7" fill="#FF8A65"/>
+<path d="M300 130 h60" stroke="#E8A94F" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="520" cy="150" rx="70" ry="52" fill="#B7E4C7"/>
+<ellipse cx="520" cy="132" rx="46" ry="18" fill="#74C69D"/>
+<circle cx="500" cy="126" r="7" fill="#FF8A65"/><circle cx="522" cy="120" r="7" fill="#FFC93C"/><circle cx="542" cy="128" r="7" fill="#FF8A65"/>
+<text x="40" y="80" font-size="44" font-weight="700" fill="#5B3A1E" font-family="sans-serif">野果便利店</text>
+<text x="42" y="122" font-size="24" fill="#8A5A2B" font-family="sans-serif">早餐预约 · 今日已备好</text>
+</svg>
+    </div>
+
+    <div class="notice">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4H4z" fill="#b07d10"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" stroke="#b07d10" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>早餐可以提前预约，到店直接拿，不用排队等。面包是桃李配送到店的，卖完为止，预约了会给你留。</span>
+    </div>
+
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="#8aa196" stroke-width="2"/><path d="M15.5 15.5 21 21" stroke="#8aa196" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="搜包子、豆浆、乌龙茶…" aria-label="搜索商品">
+    </div>
+
+    <div class="shop">
+      <aside class="rail" id="rail" aria-label="商品分类"></aside>
+      <div class="goods" id="goods"></div>
+    </div>
+  </section>
+
+  <!-- ============ 店主后台 ============ -->
+  <section id="view-admin" class="panel" hidden>
+    <h2>店主后台</h2>
+    <p class="lead">在这里改库存、改价格、上下架、加新商品，顾客那边马上跟着变。先提醒一句：这是雏形，你在这里改的东西只在本次打开期间有效，刷新就恢复成示例；正式版要接上服务器，改完才存得住、顾客手机上才看得到。</p>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="card">
+      <h3>上新商品</h3>
+      <form id="add-form">
+        <div class="form-grid">
+          <div class="full"><label for="f-name">商品名</label><input id="f-name" required placeholder="比如：饭团（金枪鱼）"></div>
+          <div><label for="f-cat">分类</label><select id="f-cat"></select></div>
+          <div><label for="f-price">价格（元）</label><input id="f-price" type="number" min="0" step="0.1" required placeholder="5.0"></div>
+          <div><label for="f-stock">库存（件）</label><input id="f-stock" type="number" min="0" step="1" required placeholder="20"></div>
+          <div><label for="f-desc">一句话介绍</label><input id="f-desc" placeholder="比如：早上现做的"></div>
+          <div class="full">
+            <label for="f-img">商品图片（可以不传）</label>
+            <div class="upload-row">
+              <div class="upload-prev" id="upload-prev">没选图</div>
+              <input id="f-img" type="file" accept="image/*" aria-label="上传商品图片">
+            </div>
+          </div>
+        </div>
+        <div class="row-actions"><button class="btn" type="submit">上架这个商品</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>库存管理</h3>
+      <div id="inv-list"></div>
+      <div class="row-actions">
+        <button class="btn ghost" type="button" id="export-csv">导出库存表（CSV）</button>
+        <button class="btn ghost" type="button" id="reset-demo">恢复示例数据</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>收到的预约单</h3>
+      <div id="order-list"><p class="fineprint">还没有单。去「顾客点单」里下一单，这里就能看到店主收到单的样子。</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 要不要做 ============ -->
+  <section id="view-advice" class="panel" hidden>
+    <h2>这个小程序，到底要不要做？</h2>
+    <p class="lead">先说结论，再说理由。</p>
+
+    <div class="verdict">
+      <h3>结论：先别花钱做正式的，先拿这个雏形试一周</h3>
+      <p>便利店的顾客大多是路过顺手买，真正能用上预约的，主要是早上赶时间买早餐的熟客，和想提前留面包、零食的人。先看看每天到底有几个人愿意提前下单——有人用，再做正式版不迟；没人用，一分钱没白花。</p>
+    </div>
+
+    <div class="two">
+      <div class="col">
+        <h3>出现这些情况，就值得做</h3>
+        <ul>
+          <li>早高峰排队，有人因为等不及走了</li>
+          <li>包子、豆浆经常剩，或者经常不够卖</li>
+          <li>桃李面包一到就被抢光，总有人问还有没有</li>
+          <li>周边小区、写字楼有固定回头客，愿意提前订</li>
+        </ul>
+      </div>
+      <div class="col">
+        <h3>这些情况，先别做</h3>
+        <ul>
+          <li>顾客基本是路过的散客，买完就走</li>
+          <li>店里就一两个人，忙起来没空看手机接单</li>
+          <li>想把全店几百种货都搬上去——维护库存能把人累死</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>怎么试，一周就够</h3>
+      <ol class="steps">
+        <li>把这个雏形拿给哥和嫂子点一点，看看顺不顺手，商品和价格换成店里真实的。</li>
+        <li>先在熟客微信群里发一句：明早早餐可以提前订，到店直接拿。用微信接单就行，不用任何新工具。</li>
+        <li>记一周三个数：每天几单预约、早餐剩了多少、有没有人问面包。</li>
+        <li>每天稳定有十来单以上，或者早餐浪费明显少了，就值得上正式小程序；一天就一两单，微信群接着用就够了。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h3>真要做正式的，路子是这样</h3>
+      <ol class="steps">
+        <li><b>用店里的营业执照注册企业小程序</b>，在微信公众平台申请，类目选食品、便利店相关的。个人号做不了收款，这一步绕不过去。</li>
+        <li><b>开通微信支付商户号</b>，顾客下单就能直接付款；前期也可以先到店付，门槛低一点。</li>
+        <li><b>商品、库存、订单要存在服务器上</b>（比如微信云开发），这样哥在后台改了库存，顾客手机上立刻能看到。这也是雏形和正式版最大的区别。</li>
+        <li><b>提交微信审核</b>，过了就能生成小程序码，贴在店门口和收银台，顾客扫码直接打开——这才是你说的「微信里直接打开」，不用跳转。</li>
+        <li>上线后只上早餐、面包和二三十款主推零食饮料，库存只管这些，别贪全。</li>
+      </ol>
+      <p class="fineprint">说明一下现在这个雏形：它是在 Muse 里点着看的样品，转到微信里没法直接当小程序用。想在微信里直接打开，只有两条路——做成正式小程序（扫码打开），或者把网页放到一个网址上发链接（微信里点链接打开）。先试出需求，再决定走哪条。</p>
+    </div>
+  </section>
+</div>
+
+<!-- 购物车条 -->
+<div class="cartbar" id="cartbar">
+  <div class="cart-info">
+    <div class="total" id="cart-total">¥0</div>
+    <div class="meta" id="cart-meta">还没选东西，点商品右边的 + 加进来</div>
+  </div>
+  <button class="go" id="open-sheet" disabled>去预约</button>
+</div>
+
+<!-- 预约单 -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="确认预约单">
+  <div class="sheet">
+    <button class="close" id="close-sheet" aria-label="关闭">✕</button>
+    <h2>确认预约单</h2>
+    <p class="hint" id="sheet-hint">选好取货时间，生成预约单文字，复制发给店里微信，就算订上了。</p>
+    <div id="sheet-items"></div>
+    <div class="field">
+      <label>取货时间</label>
+      <div class="chips" id="time-chips"></div>
+    </div>
+    <div class="field">
+      <label for="buyer-name">怎么称呼你（取货时对名字）</label>
+      <input id="buyer-name" placeholder="比如：王先生 / 尾号1234">
+    </div>
+    <div class="field">
+      <label for="buyer-note">备注（可不填）</label>
+      <textarea id="buyer-note" placeholder="比如：豆浆不要糖，包子分开装"></textarea>
+    </div>
+    <button class="primary" id="make-order">生成预约单</button>
+    <div class="order-out" id="order-out">
+      <h3>预约单生成好了</h3>
+      <pre id="order-text"></pre>
+      <button class="copy" id="copy-order">复制这段文字</button>
+      <p class="note">复制后粘贴发到店里微信即可。正式版里这一步不用复制，顾客点完单，店主后台直接收到，还能在线付款。</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+"use strict";
+var CATS = [
+{id:"all", name:"全部", icon:"grid"},
+{id:"breakfast", name:"今日早餐", icon:"bao"},
+{id:"bread", name:"面包糕点", icon:"bread"},
+{id:"snack", name:"日式零食", icon:"cookie"},
+{id:"drink", name:"饮料", icon:"bottle"}
+];
+var CAT_NAME = {breakfast:"今日早餐", bread:"面包糕点", snack:"日式零食", drink:"饮料"};
+var DEMO = [
+{id:1, cat:"breakfast", name:"鲜肉包子", desc:"早上现蒸，个头实在", price:3, stock:26, tag:"早餐热卖", icon:"bao", bg:"#fdf0dc"},
+{id:2, cat:"breakfast", name:"素三鲜包子", desc:"韭菜鸡蛋粉条，清淡口", price:2.5, stock:18, tag:"", icon:"bao", bg:"#e9f4e4"},
+{id:3, cat:"breakfast", name:"茶叶蛋", desc:"入味不咸，配豆浆正好", price:2, stock:30, tag:"", icon:"egg", bg:"#f7ead9"},
+{id:4, cat:"breakfast", name:"现磨豆浆", desc:"热乎的，可选无糖", price:3, stock:22, tag:"早餐热卖", icon:"cup", bg:"#fdf6e0"},
+{id:5, cat:"bread", name:"桃李面包（原味）", desc:"桃李配送到店，卖完为止", price:5.5, stock:12, tag:"桃李配送", icon:"bread", bg:"#fdeeda"},
+{id:6, cat:"bread", name:"桃李豆沙面包", desc:"豆沙馅足，下午茶也行", price:4.5, stock:3, tag:"桃李配送", icon:"bread", bg:"#fbe9e4"},
+{id:7, cat:"snack", name:"抹茶夹心饼干", desc:"日式抹茶味，不齁甜", price:12.8, stock:15, tag:"店主推荐", icon:"cookie", bg:"#e6f2e2"},
+{id:8, cat:"snack", name:"海苔脆片", desc:"脆香，追剧一包接一包", price:9.9, stock:20, tag:"", icon:"seaweed", bg:"#e2efe6"},
+{id:9, cat:"snack", name:"蒟蒻果冻", desc:"低卡小零食，孩子也爱吃", price:6.5, stock:0, tag:"", icon:"jelly", bg:"#fde8ef"},
+{id:10, cat:"snack", name:"明太子味薯片", desc:"日式口味，微辣鲜香", price:11.9, stock:9, tag:"新品", icon:"chips", bg:"#fdeeda"},
+{id:11, cat:"drink", name:"无糖乌龙茶", desc:"配包子解腻，冰镇更好喝", price:6, stock:24, tag:"", icon:"bottle", bg:"#e8f0e4"},
+{id:12, cat:"drink", name:"弹珠汽水", desc:"老式玻璃瓶，童年味道", price:8.5, stock:10, tag:"店主推荐", icon:"soda", bg:"#e2f0f7"},
+{id:13, cat:"drink", name:"乳酸菌饮料", desc:"酸酸甜甜，饭后一瓶", price:7.5, stock:16, tag:"", icon:"yogurt", bg:"#fdf0e6"},
+{id:14, cat:"drink", name:"日式罐装咖啡", desc:"早上提神，微甜", price:9, stock:4, tag:"", icon:"coffee", bg:"#efe7dd"}
+];
+var products = JSON.parse(JSON.stringify(DEMO));
+var cart = {}; // id -> qty
+var orders = [];
+var nextId = 100;
+var activeCat = "all";
+var pickupMode = "now"; // now | tomorrow
+var pickupTime = "";
+var uploadedImg = "";
+var lastOrderText = "";
+
+var $ = function(id){ return document.getElementById(id);};
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function money(n){ return "¥" + (Math.round(n*100)/100).toString().replace(/\.0$/,"");}
+function byId(id){ for(var i=0;i<products.length;i++) if(products[i].id===id) return products[i]; return null;}
+var toastTimer=null;
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show");
+clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2400);}
+
+/* 小图标（手绘 SVG，不用表情符号） */
+function icon(kind,size){
+var s=size||44, c='width="'+s+'" height="'+s+'" viewBox="0 0 64 64" aria-hidden="true"';
+switch(kind){
+case "bao": return '<svg '+c+'><ellipse cx="32" cy="46" rx="22" ry="6" fill="#d9b078"/><path d="M12 44c0-12 9-20 20-20s20 8 20 20c-6 3-13 4-20 4s-14-1-20-4z" fill="#fff7ea" stroke="#e3c491" stroke-width="2"/><path d="M26 28c2-3 4-4 6-4s4 1 6 4M29 24c1-2 2-3 3-3s2 1 3 3" stroke="#e3c491" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+case "egg": return '<svg '+c+'><ellipse cx="32" cy="34" rx="17" ry="21" fill="#a9713f"/><path d="M20 26c5 3 8 8 9 14M38 18c3 6 3 13 0 20M24 44c6 2 12 2 18-1" stroke="#7c4f26" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+case "cup": return '<svg '+c+'><path d="M20 18h24l-3 34H23z" fill="#fff" stroke="#d9c48f" stroke-width="2"/><path d="M20 18h24l-1 10H21z" fill="#f6c343"/><path d="M38 6l-4 12" stroke="#d94f3d" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="38" r="6" fill="#fdf0c8"/></svg>';
+case "bread": return '<svg '+c+'><path d="M14 26c-4 0-6 4-5 8 1 3 3 4 5 5v13h36V39c2-1 4-2 5-5 1-4-1-8-5-8-2-6-9-10-18-10s-16 4-18 10z" fill="#f3c67c" stroke="#d99a45" stroke-width="2"/><path d="M24 26c1 3 1 6 0 9M34 24c1 3 1 7 0 10M44 26c1 3 1 6 0 9" stroke="#d99a45" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+case "cookie": return '<svg '+c+'><circle cx="32" cy="32" r="21" fill="#a8c686" stroke="#7fa35c" stroke-width="2"/><circle cx="32" cy="32" r="13" fill="#cfe3b8"/><circle cx="26" cy="27" r="2.4" fill="#5d7d43"/><circle cx="37" cy="35" r="2.4" fill="#5d7d43"/><circle cx="33" cy="25" r="2" fill="#5d7d43"/></svg>';
+case "seaweed": return '<svg '+c+'><rect x="15" y="13" width="34" height="38" rx="4" fill="#2e5d43"/><rect x="20" y="18" width="24" height="28" rx="3" fill="#3c7a57"/><path d="M24 26c5 3 11 3 16 0M24 34c5 3 11 3 16 0" stroke="#9fd3ae" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+case "jelly": return '<svg '+c+'><path d="M18 24h28l-4 26H22z" fill="#f7b8c9" stroke="#e58aa5" stroke-width="2"/><ellipse cx="32" cy="24" rx="14" ry="4.5" fill="#fbd3df"/><circle cx="27" cy="36" r="3" fill="#e58aa5"/><circle cx="37" cy="42" r="2.4" fill="#e58aa5"/></svg>';
+case "chips": return '<svg '+c+'><path d="M18 12h28l3 40H15z" fill="#f2a65a" stroke="#d97f33" stroke-width="2"/><path d="M18 12h28l1 8H17z" fill="#d97f33"/><circle cx="32" cy="36" r="9" fill="#fde3c2"/><path d="M27 33c3-2 7-2 10 0M27 39c3 2 7 2 10 0" stroke="#d97f33" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+case "bottle": return '<svg '+c+'><path d="M28 8h8v7c4 2 6 5 6 10v25a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V25c0-5 2-8 6-10z" fill="#b9d6a8" stroke="#7fa35c" stroke-width="2"/><rect x="27" y="5" width="10" height="5" rx="2" fill="#5d7d43"/><rect x="22" y="30" width="20" height="13" fill="#fff7ea"/><path d="M26 36h12" stroke="#7fa35c" stroke-width="2.4" stroke-linecap="round"/></svg>';
+case "soda": return '<svg '+c+'><path d="M27 8h10l-1 8c4 3 6 7 6 12v22a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V28c0-5 2-9 6-12z" fill="#a8d4e6" stroke="#6aa8c4" stroke-width="2"/><circle cx="32" cy="20" r="4" fill="#e8f5fa" stroke="#6aa8c4" stroke-width="1.6"/><circle cx="28" cy="40" r="2.4" fill="#e8f5fa"/><circle cx="36" cy="46" r="1.8" fill="#e8f5fa"/></svg>';
+case "yogurt": return '<svg '+c+'><path d="M26 14h12l4 10v26a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V24z" fill="#fff" stroke="#e0b48c" stroke-width="2"/><rect x="25" y="8" width="14" height="7" rx="2" fill="#d94f3d"/><path d="M22 34h20v10H22z" fill="#fde3c2"/><circle cx="32" cy="39" r="3.4" fill="#f2a65a"/></svg>';
+case "coffee": return '<svg '+c+'><rect x="20" y="12" width="24" height="42" rx="4" fill="#8a6a4f"/><rect x="20" y="12" width="24" height="8" rx="4" fill="#c9c9c9"/><rect x="20" y="30" width="24" height="14" fill="#f3e4cf"/><path d="M27 37h10" stroke="#8a6a4f" stroke-width="2.6" stroke-linecap="round"/></svg>';
+case "grid": return '<svg '+c+'><rect x="13" y="13" width="16" height="16" rx="4" fill="#f6c343"/><rect x="35" y="13" width="16" height="16" rx="4" fill="#7fb894"/><rect x="13" y="35" width="16" height="16" rx="4" fill="#a8d4e6"/><rect x="35" y="35" width="16" height="16" rx="4" fill="#f2a65a"/></svg>';
+default: return '<svg '+c+'><rect x="15" y="15" width="34" height="34" rx="6" fill="#dfe9e1"/></svg>';
+}
+}
+function thumbHtml(p,size){
+if(p.img) return '<img src="'+p.img+'" alt="'+esc(p.name)+'">';
+return icon(p.icon||"grid", size||52);
+}
+
+/* ---------- 顾客端 ---------- */
+function renderRail(){
+var html="";
+CATS.forEach(function(c){
+var n = c.id==="all"? products.filter(function(p){return p.on!==false;}).length
+: products.filter(function(p){return p.cat===c.id && p.on!==false;}).length;
+html += '<button type="button" data-cat="'+c.id+'" class="'+(activeCat===c.id?"on":"")+'">'
++ icon(c.icon,34) + '<span>'+c.name+'</span><span class="cnt">'+n+' 样</span></button>';
+});
+$("rail").innerHTML=html;
+Array.prototype.forEach.call($("rail").querySelectorAll("button"),function(b){
+b.addEventListener("click",function(){ activeCat=b.getAttribute("data-cat"); renderRail(); renderGoods();});
+});
+}
+
+function itemHtml(p){
+var qty=cart[p.id]||0, out=p.stock<=0;
+var hint = out? '<div class="stock-hint out">今天卖完了</div>'
+: (p.stock<=5? '<div class="stock-hint">仅剩 '+p.stock+' 件，想要先预约留一份</div>': "");
+var tag = p.tag? '<span class="tag'+(p.tag==="桃李配送"?" green":"")+'">'+esc(p.tag)+'</span>': "";
+var ctrl = out? '<span class="soldout">已售完</span>'
+: '<div class="stepper">'
++ (qty>0? '<button type="button" class="minus" data-dec="'+p.id+'" aria-label="减少'+esc(p.name)+'">−</button><span class="num">'+qty+'</span>': "")
++ '<button type="button" class="plus" data-inc="'+p.id+'" '+(qty>=p.stock?"disabled":"")+' aria-label="加入'+esc(p.name)+'">+</button></div>';
+return '<div class="item"><div class="thumb" style="background:'+(p.bg||"#f2f5f2")+'">'+thumbHtml(p)+'</div>'
++ '<div class="item-main"><div class="item-name">'+esc(p.name)+tag+'</div>'
++ (p.desc?'<div class="item-desc">'+esc(p.desc)+'</div>':"") + hint
++ '<div class="item-foot"><span class="price"><small>¥</small>'+p.price+'</span>'+ctrl+'</div>'
++ '</div></div>';
+}
+
+function renderGoods(){
+var q=$("search").value.trim();
+var list=products.filter(function(p){ return p.on!==false;});
+if(q) list=list.filter(function(p){ return (p.name+p.desc+CAT_NAME[p.cat]).indexOf(q)>=0;});
+var html="";
+if(q){
+html='<h2>搜「'+esc(q)+'」</h2><p class="sub">找到 '+list.length+' 样</p>';
+html+= list.length? list.map(itemHtml).join(""): '<div class="empty">没搜到这个。<br>换个词试试，或者看看左边的分类。</div>';
+} else if(activeCat==="all"){
+["breakfast","bread","snack","drink"].forEach(function(cat){
+var sub=list.filter(function(p){return p.cat===cat;});
+if(!sub.length) return;
+html+='<h2>'+CAT_NAME[cat]+'</h2><p class="sub">'+sub.length+' 样</p>'+sub.map(itemHtml).join("");
+});
+if(!list.length) html='<div class="empty">店里暂时没上架商品。</div>';
+} else {
+var sub2=list.filter(function(p){return p.cat===activeCat;});
+html='<h2>'+CAT_NAME[activeCat]+'</h2><p class="sub">'+sub2.length+' 样</p>';
+html+= sub2.length? sub2.map(itemHtml).join(""): '<div class="empty">这个分类暂时没货。</div>';
+}
+$("goods").innerHTML=html;
+Array.prototype.forEach.call($("goods").querySelectorAll("[data-inc]"),function(b){
+b.addEventListener("click",function(){ changeQty(+b.getAttribute("data-inc"),1);});
+});
+Array.prototype.forEach.call($("goods").querySelectorAll("[data-dec]"),function(b){
+b.addEventListener("click",function(){ changeQty(+b.getAttribute("data-dec"),-1);});
+});
+}
+
+function changeQty(id,d){
+var p=byId(id); if(!p) return;
+var q=(cart[id]||0)+d;
+if(q>p.stock){ toast("就剩 "+p.stock+" 件了"); q=p.stock;}
+if(q<=0) delete cart[id]; else cart[id]=q;
+renderGoods(); renderCart();
+}
+function cartEntries(){
+return Object.keys(cart).map(function(id){ return {p:byId(+id), qty:cart[id]};})
+.filter(function(e){ return e.p && e.qty>0;});
+}
+function renderCart(){
+var es=cartEntries(), n=0,total=0,names=[];
+es.forEach(function(e){ n+=e.qty; total+=e.qty*e.p.price; names.push(e.p.name+"×"+e.qty);});
+$("cart-total").textContent=money(total);
+$("cart-meta").textContent = n? ("已选 "+n+" 件 · "+names.join("、")): "还没选东西，点商品右边的 + 加进来";
+$("open-sheet").disabled =!n;
+$("open-sheet").textContent = pickupMode==="tomorrow"? "预约明早取": "去预约";
+}
+
+/* 预约单 */
+var TIMES={ now:["尽快，约15分钟后","30分钟后","1小时后"],
+tomorrow:["明天 7:00–7:30","明天 7:30–8:00","明天 8:00–8:30","明天 8:30–9:00"]};
+function renderTimes(){
+var list=TIMES[pickupMode];
+if(list.indexOf(pickupTime)<0) pickupTime=list[0];
+$("time-chips").innerHTML=list.map(function(t){
+return '<button type="button" data-t="'+esc(t)+'" class="'+(t===pickupTime?"on":"")+'">'+esc(t)+'</button>';
+}).join("");
+Array.prototype.forEach.call($("time-chips").querySelectorAll("button"),function(b){
+b.addEventListener("click",function(){ pickupTime=b.getAttribute("data-t"); renderTimes();});
+});
+}
+function openSheet(){
+var es=cartEntries(); if(!es.length) return;
+var total=0;
+$("sheet-items").innerHTML=es.map(function(e){
+total+=e.qty*e.p.price;
+return '<div class="cartline"><span>'+esc(e.p.name)+' × '+e.qty+'</span><span class="r">'+money(e.qty*e.p.price)+'</span></div>';
+}).join("")+'<div class="cartline"><b>合计</b><b>'+money(total)+'</b></div>';
+$("sheet-hint").textContent = pickupMode==="tomorrow"
+? "明早到店直接拿，不用排队。生成预约单文字，复制发给店里微信，就算订上了。"
+: "选好取货时间，生成预约单文字，复制发给店里微信，店里提前给你备好。";
+renderTimes();
+$("order-out").classList.remove("show");
+$("overlay").classList.add("open");
+}
+function makeOrder(){
+var es=cartEntries(); if(!es.length) return;
+var name=$("buyer-name").value.trim();
+if(!name){ toast("先填一下怎么称呼你，取货时好对名字"); $("buyer-name").focus(); return;}
+var note=$("buyer-note").value.trim(), total=0, lines=[];
+lines.push("");
+lines.push("取货时间："+pickupTime);
+lines.push("称呼："+name);
+es.forEach(function(e){ total+=e.qty*e.p.price;
+lines.push("· "+e.p.name+" × "+e.qty+"　"+money(e.qty*e.p.price));});
+lines.push("合计："+money(total)+"（到店付）");
+if(note) lines.push("备注："+note);
+lastOrderText=lines.join("\n");
+$("order-text").textContent=lastOrderText;
+$("order-out").classList.add("show");
+es.forEach(function(e){ e.p.stock=Math.max(0,e.p.stock-e.qty);});
+orders.unshift({text:lastOrderText, status:"待备货"});
+cart={};
+renderGoods(); renderCart(); renderAdmin(); updateOrderDot();
+toast("预约单生成好了，复制发给店里就行");
+}
+function copyOrder(){
+function done(){ toast("已复制，粘贴发到店里微信就行");}
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(lastOrderText).then(done,function(){ fallback();});
+} else fallback();
+function fallback(){
+var ta=document.createElement("textarea"); ta.value=lastOrderText;
+document.body.appendChild(ta); ta.select();
+try{ document.execCommand("copy"); done();}
+catch(e){ toast("复制没成功，长按上面的文字手动复制");}
+document.body.removeChild(ta);
+}
+}
+
+/* ---------- 店主后台 ---------- */
+function renderStats(){
+var on=products.filter(function(p){return p.on!==false;});
+var low=on.filter(function(p){return p.stock>0&&p.stock<=5;}).length;
+var zero=on.filter(function(p){return p.stock<=0;}).length;
+var pending=orders.filter(function(o){return o.status!=="已取走";}).length;
+$("stats").innerHTML=
+'<div class="stat"><b>'+on.length+'</b><span>在售商品</span></div>'
++'<div class="stat warn"><b>'+low+'</b><span>库存偏低（≤5）</span></div>'
++'<div class="stat bad"><b>'+zero+'</b><span>已售完</span></div>'
++'<div class="stat"><b>'+pending+'</b><span>待处理预约单</span></div>';
+}
+function renderInv(){
+$("inv-list").innerHTML=products.map(function(p){
+var stockCls=p.stock<=0?"zero":(p.stock<=5?"low":"");
+var opts=["breakfast","bread","snack","drink"].map(function(c){
+return '<option value="'+c+'"'+(p.cat===c?" selected":"")+'>'+CAT_NAME[c]+'</option>';
+}).join("");
+return '<div class="inv-row"><div class="inv-thumb" style="background:'+(p.bg||"#f2f5f2")+'">'+thumbHtml(p,38)+'</div>'
++'<div class="inv-main"><div class="inv-line">'
++'<input type="text" value="'+esc(p.name)+'" data-name="'+p.id+'" aria-label="商品名">'
++'<select data-cat="'+p.id+'" aria-label="分类">'+opts+'</select></div>'
++'<div class="inv-nums">'
++'<span class="grp">价格 ¥<input type="number" min="0" step="0.1" value="'+p.price+'" data-price="'+p.id+'" aria-label="价格"></span>'
++'<span class="grp">库存 <span class="mini-step"><button type="button" data-sdec="'+p.id+'" aria-label="库存减一">−</button>'
++'<button type="button" data-sinc="'+p.id+'" aria-label="库存加一">+</button></span>'
++'<input type="number" min="0" step="1" value="'+p.stock+'" data-stock="'+p.id+'" aria-label="库存数量">'
++'<span class="'+stockCls+'">'+(p.stock<=0?"已售完":(p.stock<=5?"偏低":""))+'</span></span>'
++'<button type="button" class="toggle'+(p.on===false?" off":"")+'" data-toggle="'+p.id+'">'+(p.on===false?"已下架，点上架":"在售中，点下架")+'</button>'
++'<button type="button" class="del" data-del="'+p.id+'">删除</button>'
++'</div></div></div>';
+}).join("") || '<p class="fineprint">还没有商品，用上面的表单加第一个。</p>';
+
+function bind(sel,ev,fn){ Array.prototype.forEach.call($("inv-list").querySelectorAll(sel),function(el){
+el.addEventListener(ev,function(){ fn(el);});});}
+bind("[data-name]","change",function(el){ var p=byId(+el.getAttribute("data-name"));
+if(el.value.trim()) p.name=el.value.trim(); refresh(); toast("商品名改好了");});
+bind("[data-cat]","change",function(el){ byId(+el.getAttribute("data-cat")).cat=el.value; refresh();});
+bind("[data-price]","change",function(el){ var p=byId(+el.getAttribute("data-price"));
+var v=parseFloat(el.value); if(!isNaN(v)&&v>=0) p.price=v; refresh(); toast("价格改好了");});
+bind("[data-stock]","change",function(el){ var p=byId(+el.getAttribute("data-stock"));
+var v=parseInt(el.value,10); if(!isNaN(v)&&v>=0) p.stock=v; clampCart(); refresh(); toast("库存改好了");});
+bind("[data-sinc]","click",function(el){ byId(+el.getAttribute("data-sinc")).stock++; refresh();});
+bind("[data-sdec]","click",function(el){ var p=byId(+el.getAttribute("data-sdec"));
+p.stock=Math.max(0,p.stock-1); clampCart(); refresh();});
+bind("[data-toggle]","click",function(el){ var p=byId(+el.getAttribute("data-toggle"));
+p.on = p.on===false? true: false; if(p.on===false) delete cart[p.id]; refresh();
+toast(p.on===false?"已下架，顾客那边看不到了":"已上架");});
+bind("[data-del]","click",function(el){ var id=+el.getAttribute("data-del");
+products=products.filter(function(p){return p.id!==id;}); delete cart[id]; refresh(); toast("删掉了");});
+}
+function clampCart(){
+Object.keys(cart).forEach(function(id){ var p=byId(+id);
+if(!p||p.stock<=0) delete cart[id]; else if(cart[id]>p.stock) cart[id]=p.stock;});
+}
+function renderOrders(){
+if(!orders.length){
+$("order-list").innerHTML='<p class="fineprint">还没有单。去「顾客点单」里下一单，这里就能看到店主收到单的样子。</p>';
+return;
+}
+$("order-list").innerHTML=orders.map(function(o,i){
+var done=o.status==="已取走";
+return '<div class="order-card"><pre>'+esc(o.text)+'</pre>'
++'<span class="st'+(done?" done":"")+'">'+o.status+'</span>'
++(done?"":'<div class="acts">'
++(o.status==="待备货"?'<button type="button" data-ord="'+i+'" data-next="已备好">备好了</button>':"")
++'<button type="button" data-ord="'+i+'" data-next="已取走">顾客取走了</button></div>')
++'</div>';
+}).join("");
+Array.prototype.forEach.call($("order-list").querySelectorAll("[data-ord]"),function(b){
+b.addEventListener("click",function(){
+orders[+b.getAttribute("data-ord")].status=b.getAttribute("data-next");
+renderAdmin(); updateOrderDot(); toast("状态更新了");
+});
+});
+}
+function renderAdmin(){ renderStats(); renderInv(); renderOrders();}
+function refresh(){ renderRail(); renderGoods(); renderCart(); renderAdmin();}
+function updateOrderDot(){
+var n=orders.filter(function(o){return o.status!=="已取走";}).length;
+$("order-dot").hidden=!n; $("order-dot").textContent=n;
+}
+
+/* ---------- 事件 ---------- */
+var tabs={shop:$("tab-shop"),admin:$("tab-admin"),advice:$("tab-advice")};
+var views={shop:$("view-shop"),admin:$("view-admin"),advice:$("view-advice")};
+function show(name){
+Object.keys(tabs).forEach(function(k){
+tabs[k].classList.toggle("on",k===name); views[k].hidden=k!==name;});
+$("cartbar").style.display = name==="shop"? "flex": "none";
+window.scrollTo(0,0);
+}
+tabs.shop.addEventListener("click",function(){show("shop");});
+tabs.admin.addEventListener("click",function(){show("admin");});
+tabs.advice.addEventListener("click",function(){show("advice");});
+
+function setPickup(mode){
+pickupMode=mode;
+$("seg-now").classList.toggle("on",mode==="now");
+$("seg-tomorrow").classList.toggle("on",mode==="tomorrow");
+renderCart();
+if(mode==="tomorrow") toast("已切到明早预约，选好东西点「预约明早取」");
+}
+$("seg-now").addEventListener("click",function(){setPickup("now");});
+$("seg-tomorrow").addEventListener("click",function(){setPickup("tomorrow");});
+$("search").addEventListener("input",renderGoods);
+$("open-sheet").addEventListener("click",openSheet);
+$("close-sheet").addEventListener("click",function(){$("overlay").classList.remove("open");});
+$("overlay").addEventListener("click",function(e){ if(e.target===$("overlay")) $("overlay").classList.remove("open");});
+$("make-order").addEventListener("click",makeOrder);
+$("copy-order").addEventListener("click",copyOrder);
+
+$("f-cat").innerHTML=["breakfast","bread","snack","drink"].map(function(c){
+return '<option value="'+c+'">'+CAT_NAME[c]+'</option>';}).join("");
+$("f-img").addEventListener("change",function(){
+var f=this.files&&this.files[0]; if(!f) return;
+var r=new FileReader();
+r.onload=function(){ uploadedImg=r.result;
+$("upload-prev").innerHTML='<img src="'+uploadedImg+'" alt="新商品图片预览">';};
+r.readAsDataURL(f);
+});
+$("add-form").addEventListener("submit",function(e){
+e.preventDefault();
+var name=$("f-name").value.trim();
+var price=parseFloat($("f-price").value), stock=parseInt($("f-stock").value,10);
+if(!name||isNaN(price)||isNaN(stock)){ toast("商品名、价格、库存都填上"); return;}
+var cat=$("f-cat").value;
+var iconByCat={breakfast:"bao",bread:"bread",snack:"cookie",drink:"bottle"};
+products.unshift({id:nextId++,cat:cat,name:name,desc:$("f-desc").value.trim(),
+price:price,stock:Math.max(0,stock),tag:"新品",icon:iconByCat[cat],bg:"#eef4ee",
+img:uploadedImg||"",on:true});
+this.reset(); uploadedImg=""; $("upload-prev").textContent="没选图";
+refresh(); toast("「"+name+"」上架了，去顾客那边能看到");
+});
+$("export-csv").addEventListener("click",function(){
+var rows=[["商品名","分类","价格","库存","状态"]];
+products.forEach(function(p){ rows.push([p.name,CAT_NAME[p.cat],p.price,p.stock,p.on===false?"已下架":"在售"]);});
+var csv="﻿"+rows.map(function(r){ return r.map(function(c){
+return '"'+String(c).replace(/"/g,'""')+'"';}).join(",");}).join("\n");
+var a=document.createElement("a");
+a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+a.download="野果便利店-库存表.csv"; document.body.appendChild(a); a.click();
+document.body.removeChild(a); setTimeout(function(){URL.revokeObjectURL(a.href);},500);
+toast("库存表导出了");
+});
+$("reset-demo").addEventListener("click",function(){
+products=JSON.parse(JSON.stringify(DEMO)); cart={}; orders=[];
+refresh(); updateOrderDot(); toast("恢复成示例数据了");
+});
+
+renderRail(); renderGoods(); renderCart(); renderAdmin();
+})();
+</script>
+</body>
+</html>
